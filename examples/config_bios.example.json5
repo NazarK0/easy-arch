@@ -1,0 +1,32 @@
+{
+  boot_mode: "bios",
+  partitions: {
+    "/dev/sda": [
+      {
+        mount_point: "swap",
+        type: "linux swap",
+        size: "8G"
+      },
+      {
+        mount_point: "/",
+        type: "linux filesystem",
+        size: "20G",
+        filesystem: "ext4"
+      },
+      {
+        mount_point: "/home",
+        type: "linux filesystem",
+        size: "100%",
+        filesystem: "ext4"
+      }
+    ]
+  },
+  guiServer: "x11",
+  username: "myuser",
+  hostname: "myarch",
+  locale: "uk_UA.UTF-8",
+  root_password: "secueЯo0t_p@ssword",
+  user_password: "userPassw0rd",
+  mirror: "https://mirror.example.com/archlinux",
+  packages: ["vim", "git", "openssh", "firefox"]
+}

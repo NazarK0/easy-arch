@@ -1,0 +1,74 @@
+{
+    properties: {
+        boot_mode: {
+            type: ["string", "null"],
+            enum: ["bios", "uefi", null],
+            description: "Boot mode: bios or uefi"
+        },
+        partitions: {
+            type: "object",
+            patternProperties: {
+                "^/dev/(sd|nvme|vd)[a-z0-9]+$": {
+                    type: "array",
+                    items: {
+                        type: "object",
+                        properties: {
+                            mount_point: { type: "string" },
+                            type: { type: "string" },
+                            size: { type: "string" },
+                            filesystem: { type: "string" }
+                        },
+                        required: ["mount_point", "type", "size"]
+                    }
+                }
+            },
+            additionalProperties: false
+        },
+        guiServer: {
+            type: "string",
+            enum: ["x11", "wayland", "console"],
+            description: "GUI server to use (x11, wayland, console)"
+        },
+        username: {
+            type: "string",
+            minLength: 3,
+            maxLength: 32,
+            description: "System username (3-32 characters)"
+        },
+        hostname: {
+            type: "string",
+            minLength: 3,
+            maxLength: 63,
+            description: "System hostname (3-63 characters)"
+        },
+        locale: {
+            type: "string",
+            pattern: "^[a-z]{2}_[A-Z]{2}(\\.UTF-8)?$",
+            description: "System locale (e.g., en_US, en_US.UTF-8)"
+        },
+        root_password: {
+            type: ["string", "null"],
+            minLength: 8,
+            description: "Root password (minimum 8 characters)"
+        },
+        user_password: {
+            type: ["string", "null"],
+            minLength: 4,
+            description: "User password (minimum 4 characters)"
+        },
+        mirror: {
+            type: ["string", "null"],
+            description: "Pacman mirror URL"
+        },
+        packages: {
+            type: "array",
+            items: {
+                type: "string",
+                minLength: 1
+            },
+            description: "List of packages to install"
+        }
+    },
+    required: ["username", "guiServer"],
+    additionalProperties: false
+}

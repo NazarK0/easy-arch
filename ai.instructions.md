@@ -1,0 +1,1 @@
+Fix partition_disk method to use partitions from config

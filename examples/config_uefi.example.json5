@@ -1,0 +1,44 @@
+{
+  boot_mode: "uefi",
+  partitions: {
+    "/dev/sda": [
+      {
+        mount_point: "/boot",
+        type: "XBOOTLDR",
+        size: "1G",
+        filesystem: "fat32"
+      },
+      {
+        mount_point: "/efi",
+        type: "uefi",
+        size: "4G",
+        filesystem: "fat32"
+      },
+      {
+        mount_point: "swap",
+        type: "linux swap",
+        size: "8G"
+      },
+      {
+        mount_point: "/",
+        type: "linux filesystem",
+        size: "20G",
+        filesystem: "ext4"
+      },
+      {
+        mount_point: "/home",
+        type: "linux filesystem",
+        size: "100%",
+        filesystem: "ext4"
+      }
+    ],
+  },
+  guiServer: "wayland",
+  username: "myuser",
+  hostname: "myarch",
+  locale: "uk_UA.UTF-8",
+  root_password: "secueЯo0t_p@ssword",
+  user_password: "userPassw0rd",
+  mirror: "https://mirror.example.com/archlinux",
+  packages: ["vim", "git", "openssh", "firefox"]
+}
