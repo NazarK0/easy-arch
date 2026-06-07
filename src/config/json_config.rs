@@ -4,6 +4,8 @@ use crate::config::{JsonConfigError, PartitionConfig};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+static SCHEMA_STR: &str = include_str!("../../validation_schema.json5");
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct JsonConfig {
     pub boot_mode: Option<String>,
@@ -71,15 +73,10 @@ impl JsonConfig {
 
     /// Load schema from schema.json5 file
     fn load_schema() -> Result<Value, JsonConfigError> {
-        let schema_path = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("src")
-            .join("config")
-            .join("schema.json5");
-
-        let schema_content = fs::read_to_string(&schema_path).map_err(|_| {
+        let schema_content = fs::read_to_string(&SCHEMA_STR).map_err(|_| {
             JsonConfigError::ValidationError(format!(
                 "Failed to load schema from {}",
-                schema_path.display()
+                SCHEMA_STR
             ))
         })?;
 
