@@ -72,9 +72,7 @@ impl JsonConfig {
     /// Load schema from schema.json5 file
     fn load_schema() -> Result<Value, JsonConfigError> {
         let schema_path = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("src")
-            .join("config")
-            .join("schema.json5");
+            .join("validation_schema.json5");
 
         let schema_content = fs::read_to_string(&schema_path).map_err(|_| {
             JsonConfigError::ValidationError(format!(
