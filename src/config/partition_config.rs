@@ -1,5 +1,5 @@
 use crate::{
-    command::{partition_prefix, run_cmd},
+    command::{self, partition_prefix, run_cmd},
     config::{Filesystem, Partition, partition::PartitionError},
 };
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
@@ -52,6 +52,8 @@ impl PartitionConfig {
                 "No valid boot device found".to_string(),
             ))?;
 
+        println!("Identified boot device: {}", boot_device);
+
         Ok(boot_device)
     }
 
@@ -68,46 +70,99 @@ impl PartitionConfig {
         Ok(())
     }
 
+    fn create_partition_table(
+        &self,
+        drive: &str,
+        boot_mode: &str,
+        test_mode: bool,
+    ) -> Result<(), PartitionError> {
+        let command = if boot_mode == "uefi" {
+            vec!["parted", "-s", drive, "mklabel", "gpt"]
+        } else {
+            vec!["parted", "-s", drive, "mklabel", "msdos"]
+        };
+
+        run_cmd(&command, None, test_mode).map_err(|e| {
+            PartitionError::UnsupportedFilesystem(format!(
+                "Failed to create partition table: {}",
+                e
+            ))
+        })?;
+
+        Ok(())
+    }
+
+    fn create_partition_cmd(
+        &self,
+        drive: &str,
+        partition_num: usize,
+        partition_type: &str,
+        start_str: &str,
+        end_str: &str,
+        test_mode: bool,
+    ) -> Result<(), PartitionError> {
+        let partition_type = match partition_type {
+            "uefi" => "fat32",
+            "XBOOTLDR" => "ext4",
+            "swap" => "linux-swap",
+            _ => "",
+        };
+
+        let mut command = vec![
+            "parted",
+            "-s",
+            drive,
+            "mkpart",
+            "primary",
+            partition_type,
+            start_str,
+            end_str,
+        ];
+
+        let partition_num_str = partition_num.to_string();
+
+        // Set boot flag for UEFI/XBOOTLDR partitions
+        if partition_type == "uefi" || partition_type == "XBOOTLDR" {
+            command = vec![
+                "parted",
+                "-s",
+                &drive,
+                "set",
+                partition_num_str.as_str(),
+                "boot",
+                "on",
+            ];
+        }
+
+        println!(
+            "Creating partition {} on {}: type={}, start={}, end={}",
+            partition_num, drive, partition_type, start_str, end_str
+        );
+
+        run_cmd(&command, None, test_mode).map_err(|e| {
+            PartitionError::UnsupportedFilesystem(format!("Failed to create partition: {}", e))
+        })?;
+
+        Ok(())
+    }
+
     fn partition_disk(&mut self, boot_mode: &str, test_mode: bool) -> Result<(), PartitionError> {
-        let device = self.get_boot_device().map_err(|e| {
+        let drive = self.get_boot_device().map_err(|e| {
             PartitionError::UnsupportedFilesystem(format!("Failed to get boot device: {}", e))
         })?;
 
         // Set the partition table based on boot mode
-        if boot_mode == "uefi" {
-            run_cmd(
-                &["parted", "-s", &device, "mklabel", "gpt"],
-                None,
-                test_mode,
-            )
-            .map_err(|e| {
-                PartitionError::UnsupportedFilesystem(format!(
-                    "Failed to create GPT partition table: {}",
-                    e
-                ))
-            })?;
-        } else {
-            run_cmd(
-                &["parted", "-s", &device, "mklabel", "msdos"],
-                None,
-                test_mode,
-            )
-            .map_err(|e| {
-                PartitionError::UnsupportedFilesystem(format!(
-                    "Failed to create MSDOS partition table: {}",
-                    e
-                ))
-            })?;
-        }
+        self.create_partition_table(&drive, boot_mode, test_mode)?;
 
         // Create partitions from config
         for (dev, partitions) in &self.devices {
-            if dev == &device {
+            if dev == &drive {
                 let mut start_pos: i32 = 1; // Start position in MiB
 
                 for (idx, partition) in partitions.iter().enumerate() {
                     let partition_num = idx + 1;
 
+                    let start_str = format!("{}MiB", start_pos);
                     // Calculate end position
                     let end_str = if partition.size == "100%" {
                         "100%".to_string()
@@ -128,26 +183,17 @@ impl PartitionConfig {
                         format!("{}MiB", end_pos)
                     };
 
-                    let start_str = format!("{}MiB", start_pos);
-                    let partition_type = match partition.partition_type.as_str() {
-                        "uefi" => "EFI System Partition",
-                        "XBOOTLDR" => "XBOOTLDR Partition",
-                        _ => "Linux filesystem",
-                    };
 
-                    // Create partition with parted
-                    run_cmd(
-                        &[
-                            "parted",
-                            "-s",
-                            &device,
-                            "mkpart",
-                            partition_type,
-                            &partition.filesystem.to_string(),
-                            &start_str,
-                            &end_str,
-                        ],
-                        None,
+                    let partition_type = &partition.partition_type;
+
+
+                    // Create partition
+                    self.create_partition_cmd(
+                        &drive,
+                        partition_num,
+                        &partition_type,
+                        &start_str,
+                        &end_str,
                         test_mode,
                     )
                     .map_err(|e| {
@@ -156,30 +202,6 @@ impl PartitionConfig {
                             e
                         ))
                     })?;
-
-                    // Set boot flag for UEFI/XBOOTLDR partitions
-                    if partition.partition_type == "uefi" || partition.partition_type == "XBOOTLDR"
-                    {
-                        run_cmd(
-                            &[
-                                "parted",
-                                "-s",
-                                &device,
-                                "set",
-                                &partition_num.to_string(),
-                                "boot",
-                                "on",
-                            ],
-                            None,
-                            test_mode,
-                        )
-                        .map_err(|e| {
-                            PartitionError::UnsupportedFilesystem(format!(
-                                "Failed to set boot flag: {}",
-                                e
-                            ))
-                        })?;
-                    }
 
                     // Update start position for next partition
                     if end_str != "100%" {
@@ -200,8 +222,13 @@ impl PartitionConfig {
                 let partition_num = idx + 1;
                 let device_partition =
                     format!("{}{}{}", device, partition_prefix(device), partition_num);
+                let partition_fs = &partition.filesystem.to_string();
+                println!(
+                    "Formatting partition {} on {}: fs={}",
+                    partition_num, device, partition_fs
+                );
                 match &partition.filesystem {
-                    Filesystem::Swap => run_cmd(&["mkswap", &device_partition], None, test_mode)
+                    Filesystem::Swap => run_cmd(&["swapon", &device_partition], None, test_mode)
                         .map_err(|e| {
                             PartitionError::UnsupportedFilesystem(format!(
                                 "Failed to format swap partition: {}",

@@ -1,4 +1,4 @@
-use std::{fs, path::Path};
+use std::fs;
 
 use crate::config::{JsonConfigError, PartitionConfig};
 use serde::{Deserialize, Serialize};
@@ -71,13 +71,9 @@ impl JsonConfig {
         Ok(())
     }
 
-    /// Load schema from schema.json5 file
+    /// Load schema from embedded schema.json5 file
     fn load_schema() -> Result<Value, JsonConfigError> {
-        let schema_content = fs::read_to_string(&SCHEMA_STR).map_err(|_| {
-            JsonConfigError::ValidationError(format!("Failed to load schema from {}", SCHEMA_STR))
-        })?;
-
-        let schema_value: Value = json5::from_str(&schema_content).map_err(|e| {
+        let schema_value: Value = json5::from_str(SCHEMA_STR).map_err(|e| {
             JsonConfigError::ValidationError(format!("Failed to parse schema JSON5: {}", e))
         })?;
 
