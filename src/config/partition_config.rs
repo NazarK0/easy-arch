@@ -55,7 +55,11 @@ impl PartitionConfig {
         Ok(boot_device)
     }
 
-    pub fn setup_partitions(&mut self, boot_mode: &str, test_mode: bool) -> Result<(), PartitionError> {
+    pub fn setup_partitions(
+        &mut self,
+        boot_mode: &str,
+        test_mode: bool,
+    ) -> Result<(), PartitionError> {
         self.partition_disk(boot_mode, test_mode)?;
         self.format_partitions(test_mode)?;
         self.mount_targets(test_mode)?;
@@ -64,11 +68,7 @@ impl PartitionConfig {
         Ok(())
     }
 
-    fn partition_disk(
-        &mut self,
-        boot_mode: &str,
-        test_mode: bool,
-    ) -> Result<(), PartitionError> {
+    fn partition_disk(&mut self, boot_mode: &str, test_mode: bool) -> Result<(), PartitionError> {
         let device = self.get_boot_device().map_err(|e| {
             PartitionError::UnsupportedFilesystem(format!("Failed to get boot device: {}", e))
         })?;

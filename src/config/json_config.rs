@@ -74,10 +74,7 @@ impl JsonConfig {
     /// Load schema from schema.json5 file
     fn load_schema() -> Result<Value, JsonConfigError> {
         let schema_content = fs::read_to_string(&SCHEMA_STR).map_err(|_| {
-            JsonConfigError::ValidationError(format!(
-                "Failed to load schema from {}",
-                SCHEMA_STR
-            ))
+            JsonConfigError::ValidationError(format!("Failed to load schema from {}", SCHEMA_STR))
         })?;
 
         let schema_value: Value = json5::from_str(&schema_content).map_err(|e| {

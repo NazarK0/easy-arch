@@ -5,7 +5,7 @@ use anyhow::Error;
 pub use error::ConfigError;
 
 mod partition;
-pub use {partition::Partition, partition::Filesystem};
+pub use {partition::Filesystem, partition::Partition};
 
 mod partition_config;
 pub use partition_config::{PartitionConfig, Partitions};
@@ -17,7 +17,7 @@ mod json_config_error;
 pub use json_config_error::JsonConfigError;
 
 /// Configuration module for the Arch Linux Easy installer
-/// This module reads configuration from CLI arguments and a JSON file, validates it, and 
+/// This module reads configuration from CLI arguments and a JSON file, validates it, and
 /// provides access to the configuration values for the installer.
 #[derive(Debug, Clone)]
 pub struct Config {
@@ -139,16 +139,19 @@ impl Config {
         Ok(())
     }
 
-    pub fn setup_partitions(&mut self, test_mode: bool)  {
-        let mut partition_config = PartitionConfig { devices: self.partitions.clone() };
+    pub fn setup_partitions(&mut self, test_mode: bool) {
+        let mut partition_config = PartitionConfig {
+            devices: self.partitions.clone(),
+        };
 
-        partition_config.setup_partitions(self.get_boot_mode(), test_mode).unwrap();
+        partition_config
+            .setup_partitions(self.get_boot_mode(), test_mode)
+            .unwrap();
     }
 
     pub fn get_boot_mode(&self) -> &str {
         &self.boot_mode
     }
-
 
     pub fn get_username(&self) -> &str {
         &self.username
@@ -181,10 +184,7 @@ impl Config {
     pub fn get_packages(&self) -> &[String] {
         &self.packages
     }
-
-    
 }
-
 
 #[cfg(test)]
 mod tests {

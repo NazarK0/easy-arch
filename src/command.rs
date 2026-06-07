@@ -4,17 +4,19 @@ use std::process::Command;
 mod error;
 pub use error::CommandError;
 
-
-pub fn run_cmd(cmd_parts: &[&str], output_file: Option<&str>, test_mode: bool) -> Result<(), CommandError> {
-        if let Some(file) = output_file {
-            run_command_with_output(cmd_parts, file, test_mode)?;
-        } else {
-            run_command(cmd_parts, test_mode)?;
-        }
-
-        Ok(())
+pub fn run_cmd(
+    cmd_parts: &[&str],
+    output_file: Option<&str>,
+    test_mode: bool,
+) -> Result<(), CommandError> {
+    if let Some(file) = output_file {
+        run_command_with_output(cmd_parts, file, test_mode)?;
+    } else {
+        run_command(cmd_parts, test_mode)?;
     }
 
+    Ok(())
+}
 
 fn run_command(cmd_parts: &[&str], test_mode: bool) -> Result<(), CommandError> {
     println!("+ {}", cmd_parts.join(" "));
@@ -27,7 +29,7 @@ fn run_command(cmd_parts: &[&str], test_mode: bool) -> Result<(), CommandError> 
     for part in &cmd_parts[1..] {
         cmd.arg(part);
     }
-    
+
     let status = cmd.status()?;
 
     if !status.success() {
@@ -40,7 +42,6 @@ fn run_command(cmd_parts: &[&str], test_mode: bool) -> Result<(), CommandError> 
 
     Ok(())
 }
-
 
 pub fn run_command_with_output(
     cmd_parts: &[&str],
@@ -68,7 +69,6 @@ pub fn run_command_with_output(
 
     Ok(())
 }
-
 
 /// Check if running as root
 pub fn assert_root() -> Result<(), CommandError> {

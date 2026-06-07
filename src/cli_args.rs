@@ -22,6 +22,6 @@ pub struct Args {
     pub user_password: Option<String>,
 
     /// Run in test mode (dry run, no actual commands executed) [Optional]
-    #[arg(short,long)]
+    #[arg(short, long)]
     pub test: bool,
 }

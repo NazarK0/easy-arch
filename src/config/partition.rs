@@ -1,11 +1,10 @@
 use serde::{Deserialize, Serialize};
 
-mod filesystem;
 mod error;
+mod filesystem;
 
-pub use filesystem::Filesystem;
 pub use error::PartitionError;
-
+pub use filesystem::Filesystem;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Partition {
@@ -16,4 +15,3 @@ pub struct Partition {
     #[serde(default)]
     pub filesystem: Filesystem,
 }
-
